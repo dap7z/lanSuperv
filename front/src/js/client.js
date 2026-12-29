@@ -19,7 +19,8 @@ export default class Client {
         this.functionSendMessage = functionSendMessage;
         //events notifications (before dbOnChangeMessages first call)
         this.pageLoadedAt = new Date().toISOString();
-        this.lastNotification = '';
+        // Dernier eventResult notifié, par id de message (évite de rater un 2e event au même résultat)
+        this.notifiedEventResults = new Map();
         // Pour stocker le bouton en attente lors de l'ouverture de la modal event options
         this.pendingSendButton = null;
         this.pendingPcElement = null;
@@ -590,23 +591,27 @@ export default class Client {
     //==START=ON=CHANGE=DB=MESSAGES=====================================================================================
     dbOnChangeMessages(message, id){
         if(message && message.eventSendedAt){
-            if(this.pageLoadedAt < message.eventSendedAt && this.lastNotification !== message.eventResult)
-            {
-                if(!message.eventName){
-                    return; // dont show notification for simple chat messages
-                }
+            if(!message.eventName){
+                return; // dont show notification for simple chat messages
+            }
 
-                this.lastNotification = message.eventResult; //fix double notification
-                //caused by two database updates separated by few ms (.eventReceivedAt and then .eventResult)
-                //... make .on() function called twice with filled .eventResult
+            if(this.pageLoadedAt < message.eventSendedAt)
+            {
+                // Normaliser eventResult : '' à l'envoi, puis JSON une fois le plugin terminé
+                const eventResult = (message.eventResult == null) ? '' : message.eventResult;
+                // Ignorer les updates qui ne changent pas le résultat (ex: eventReceivedAt seul)
+                if(this.notifiedEventResults.has(id) && this.notifiedEventResults.get(id) === eventResult){
+                    return;
+                }
+                this.notifiedEventResults.set(id, eventResult);
 
                 let response = null;
                 // Vérifier que eventResult n'est pas vide, null ou undefined avant de parser
-                if(this.lastNotification && typeof this.lastNotification === 'string' && this.lastNotification.trim() !== ''){
+                if(eventResult && typeof eventResult === 'string' && eventResult.trim() !== ''){
                     try {
-                        response = JSON.parse(this.lastNotification);
+                        response = JSON.parse(eventResult);
                     } catch (e) {
-                        console.error("[CLIENT.JS] Error parsing eventResult JSON:", e, "Raw value:", this.lastNotification);
+                        console.error("[CLIENT.JS] Error parsing eventResult JSON:", e, "Raw value:", eventResult);
                         // Si le parsing échoue, on continue avec response = null
                         response = null;
                     }

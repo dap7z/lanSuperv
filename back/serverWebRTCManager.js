@@ -557,6 +557,16 @@ class ServerWebRTCManager extends EventEmitter {
     }
 
     /**
+     * Récupère une entrée d'une table, sans copier toute la Map
+     */
+    getData(table, id) {
+        if (table === 'computers' || table === 'messages') {
+            return this.localData[table].get(id);
+        }
+        return undefined;
+    }
+
+    /**
      * Gère une offre WebRTC reçue d'un autre peer
      */
     async handleOffer(from, offer) {

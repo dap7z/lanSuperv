@@ -117,7 +117,7 @@ class ServerLanScanner extends EventEmitter {
         if (checkResult["respondsTo-ping"] || checkResult["respondsTo-http"] || checkResult["respondsTo-socket"]) {
             checkResult.lastResponse = new Date().toISOString();
         }
-        checkResult.hostname = pc.hostname || '';
+        checkResult.hostname = pc.hostname || this._getKnownHostname(checkResult.idPC || pc.idPC) || '';
         checkResult.lanIP = pc.lanIP || checkResult.lanIP;
         checkResult.lanMAC = pc.lanMAC || '';
         return checkResult;
@@ -349,7 +349,34 @@ class ServerLanScanner extends EventEmitter {
     }
 
 
+    // Dernier hostname connu pour un PC (scan hors ligne : device.name souvent null)
+    _getKnownHostname(idPC){
+        if (!idPC) {
+            return '';
+        }
+        const visiblePc = G.VISIBLE_COMPUTERS && G.VISIBLE_COMPUTERS.get(idPC);
+        if (visiblePc && visiblePc.hostname) {
+            return visiblePc.hostname;
+        }
+        if (G.webrtcManager) {
+            const storedPc = G.webrtcManager.getData('computers', idPC);
+            if (storedPc && storedPc.hostname) {
+                return storedPc.hostname;
+            }
+        }
+        return '';
+    }
+
     processScanResult(params, remotePlugins){
+        // Conserver le hostname déjà connu si le scan n'en renvoie pas (PC hors ligne / DNS muet)
+        if (!params.hostname) {
+            const idPCForLookup = F.getPcIdentifier({ lanMAC: params.lanMAC, lanIP: params.lanIP });
+            const knownHostname = this._getKnownHostname(idPCForLookup);
+            if (knownHostname) {
+                params.hostname = knownHostname;
+            }
+        }
+
         let pc = F.pcObject(params, G.THIS_PC, "SCAN");
         let plugins = remotePlugins;
 

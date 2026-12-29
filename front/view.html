@@ -3,8 +3,14 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#38b78a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Lan Superv">
     <title>lanSuperv</title>
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
 
     <!-- STYLES -->
     <link rel="stylesheet" href="assets/bootstrap.min.css">
@@ -34,11 +40,16 @@
 
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h1 class="mb-0">Lan Superv</h1>
-                    <button type="button" class="btn btn-info hidden" id="dbShowBtn" data-bs-toggle="modal"
-                        data-bs-target="#dbModal">
-                        <!-- class="... hidden" if no decentralized database diagnostic needed -->
-                        <span>🗄️</span> Database 
-                    </button>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-success hidden" id="pwaInstallBtn">
+                            Installer l'application
+                        </button>
+                        <button type="button" class="btn btn-info hidden" id="dbShowBtn" data-bs-toggle="modal"
+                            data-bs-target="#dbModal">
+                            <!-- class="... hidden" if no decentralized database diagnostic needed -->
+                            <span>🗄️</span> Database 
+                        </button>
+                    </div>
                 </div>
 
                 <div id="pcModel" style="display: none;">
@@ -200,6 +211,7 @@
         };
     </script>
     <script src="dist/bundle.js"></script>
+    <script src="pwa.js"></script>
 
 </body>
 

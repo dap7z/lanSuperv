@@ -176,8 +176,14 @@ function launchNodeServer() {
         // cross-spawn automatically finds 'node' in PATH, no need for shell: true
         nodeProcess = spawn(nodeExecutable, args, {
             cwd: appDir,
-            stdio: ['ignore', 'pipe', 'pipe'], // Capture stdout/stderr for debugging
+            stdio: ['ignore', 'pipe', 'pipe', 'ipc'], // Capture stdout/stderr, IPC for server status
             env: nodeEnv
+        });
+
+        nodeProcess.on('message', (data) => {
+            if (data && data.type === 'hasAdminRights' && tray) {
+                tray.setAdminRights(data.value === true);
+            }
         });
         
         //-- Capture and redirect server logs to debug window

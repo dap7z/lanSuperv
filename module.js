@@ -38,6 +38,9 @@ class LanSuperv {
         {
             this.childProcess.on('message', (data) => {
                 console.log('/!\\ Message received from childProcess: ', data);
+                if (typeof process.send === 'function') {
+                    process.send(data);
+                }
             });
         }
         else

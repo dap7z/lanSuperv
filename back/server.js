@@ -152,6 +152,13 @@ class Server {
         });
 
         G.LAN_DISCOVERY = new LanDiscovery({ verbose: false, timeout: 60 });
+        // Reuse the existing admin/root check already implemented by lan-discovery
+        G.LAN_DISCOVERY._checkAdminPrivileges().then((hasAdminRights) => {
+            console.log('[LAN-DISCOVERY] hasAdminRights=' + (hasAdminRights ? 'true' : 'false'));
+            if (typeof process.send === 'function') {
+                process.send({ type: 'hasAdminRights', value: hasAdminRights });
+            }
+        });
         G.LAN_DISCOVERY.getDefaultInterface().then( (defaultInterface) => {
             //we start here with network informations
             console.log(defaultInterface);

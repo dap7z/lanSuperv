@@ -75,7 +75,8 @@ class ElectronTray {
         this.statusIcons = {
             black: this.tintTrayIcon(sourceIcon, 13, 13, 13),
             green: this.tintTrayIcon(sourceIcon, 56, 183, 138),
-            red: this.tintTrayIcon(sourceIcon, 220, 53, 69)
+            red: this.tintTrayIcon(sourceIcon, 220, 53, 69),
+            orange: this.tintTrayIcon(sourceIcon, 255, 140, 0)
         };
     }
 
@@ -122,6 +123,12 @@ class ElectronTray {
         }
 
         this.applyTrayStatus('green');
+    }
+
+    setAdminRights(hasAdminRights) {
+        if (!hasAdminRights) {
+            this.applyTrayStatus('orange');
+        }
     }
 
     notifyServerError() {

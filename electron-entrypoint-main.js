@@ -104,6 +104,18 @@ function loadServerConfig() {
     throw new Error('SERVER_PORT not found in config.js');
 }
 
+// Read the raw SERVER_ADDRESS before config.js rewrites an empty value to localhost
+function readRawServerAddress() {
+    try {
+        const configPath = path.join(F.getElectronConfigDirectory(app), 'config.js');
+        const text = fs.readFileSync(configPath, 'utf8');
+        const match = text.match(/PARAMS\['SERVER_ADDRESS'\]\s*=\s*'([^']*)'/);
+        return match ? match[1].trim() : '';
+    } catch (error) {
+        return '';
+    }
+}
+
 // Launch Node.js server
 function launchNodeServer() {
     try {
@@ -188,6 +200,9 @@ function launchNodeServer() {
         // Error in electron window if the server fails to launch
         nodeProcess.on('error', (error) => {
             console.error('[ELECTRON] Error launching Node.js server:', error);
+            if (tray) {
+                tray.notifyServerError();
+            }
             if (ElectronNotifications) {
                 ElectronNotifications.notifyError('Failed to start server', error.message);
             }
@@ -198,6 +213,9 @@ function launchNodeServer() {
             console.log(`[ELECTRON] Node.js server exited with code ${code} and signal ${signal}`);
             if (code !== 0 && signal !== 'SIGTERM') {
                 // Server crashed, notify user
+                if (tray) {
+                    tray.notifyServerError();
+                }
                 if (ElectronNotifications) {
                     ElectronNotifications.notifyError('Server crashed', `Server exited unexpectedly (code: ${code})`);
                 }
@@ -367,7 +385,8 @@ function createDebugWindow() {
         }
         config = {
             ...electronConfig,
-            serverPort: serverPort
+            serverPort: serverPort,
+            serverAddress: readRawServerAddress()
         };
         console.log('[ELECTRON] Config loaded:', config);
         console.log('[ELECTRON] Server port:', config.serverPort);
@@ -376,7 +395,7 @@ function createDebugWindow() {
         F.writeLogToFile('ERROR stack: ' + error.stack);
         // Use defaults only if absolutely necessary
         electronConfig = loadElectronConfig();
-        config = { ...electronConfig, serverPort: 842 };
+        config = { ...electronConfig, serverPort: 842, serverAddress: readRawServerAddress() };
         console.error('[ELECTRON] Using default port 842 due to error:', error.message);
         F.writeLogToFile('[ELECTRON] Using default port 842 due to error');
     }
@@ -451,6 +470,7 @@ function createDebugWindow() {
                 F.writeLogToFile('[ELECTRON] ERROR stack: ' + serverError.stack);
                 console.error('[ELECTRON] Error launching server:', serverError);
                 if (tray) {
+                    tray.notifyServerError();
                     ElectronNotifications.notifyError('Server Error', `Failed to start server: ${serverError.message}`);
                 }
             }

@@ -13,6 +13,8 @@ class ElectronTray {
         this.tray = null;
         this.debugWindow = null;
         this.aboutWindow = null;
+        this.currentStatus = 'black';
+        this.statusIcons = {};
         this.init();
     }
     
@@ -24,15 +26,14 @@ class ElectronTray {
             
             if (iconPath && fs.existsSync(iconPath)) {
                 trayIcon = nativeImage.createFromPath(iconPath);
-                // Resize icon for different platforms
-                if (process.platform === 'darwin') {
-                    trayIcon.setTemplateImage(true);
-                }
             } else {
                 // Use default empty icon if no icon found
                 console.warn('[ELECTRON-TRAY] No icon found, using default');
                 trayIcon = nativeImage.createEmpty();
             }
+
+            this.prepareStatusIcons(trayIcon);
+            trayIcon = this.statusIcons.black || trayIcon;
             
             this.tray = new Tray(trayIcon);
             this.tray.setToolTip('lanSuperv - Network Supervision');
@@ -61,11 +62,74 @@ class ElectronTray {
                 }
             });
             
+            this.startServerStatus();
+            
             console.log('[ELECTRON-TRAY] Tray icon initialized successfully');
         } catch (error) {
             console.error('[ELECTRON-TRAY] Error initializing tray:', error);
             throw error;
         }
+    }
+
+    prepareStatusIcons(sourceIcon) {
+        this.statusIcons = {
+            black: this.tintTrayIcon(sourceIcon, 13, 13, 13),
+            green: this.tintTrayIcon(sourceIcon, 56, 183, 138),
+            red: this.tintTrayIcon(sourceIcon, 220, 53, 69)
+        };
+    }
+
+    tintTrayIcon(sourceIcon, red, green, blue) {
+        if (!sourceIcon || sourceIcon.isEmpty()) {
+            return sourceIcon;
+        }
+
+        const size = 32;
+        const resized = sourceIcon.resize({ width: size, height: size });
+        const bitmap = Buffer.from(resized.toBitmap());
+
+        // Electron fournit le bitmap en BGRA
+        for (let i = 0; i < bitmap.length; i += 4) {
+            if (bitmap[i + 3] > 0) {
+                bitmap[i] = blue;
+                bitmap[i + 1] = green;
+                bitmap[i + 2] = red;
+            }
+        }
+
+        return nativeImage.createFromBitmap(bitmap, { width: size, height: size });
+    }
+
+    applyTrayStatus(status) {
+        if (!this.tray || !this.statusIcons[status]) {
+            return;
+        }
+        if (this.currentStatus === status) {
+            return;
+        }
+        this.currentStatus = status;
+        this.tray.setImage(this.statusIcons[status]);
+        console.log('[ELECTRON-TRAY] Tray status: ' + status);
+    }
+
+    startServerStatus() {
+        this.applyTrayStatus('black');
+
+        const serverAddress = (this.config.serverAddress || '').trim();
+        if (!serverAddress) {
+            console.log('[ELECTRON-TRAY] SERVER_ADDRESS empty, tray stays black');
+            return;
+        }
+
+        this.applyTrayStatus('green');
+    }
+
+    notifyServerError() {
+        const serverAddress = (this.config.serverAddress || '').trim();
+        if (!serverAddress) {
+            return;
+        }
+        this.applyTrayStatus('red');
     }
     
     getTrayIconPath() {

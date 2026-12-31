@@ -603,6 +603,13 @@ class Server {
         let remotePlugins = F.simplePluginsList('remote', G.PLUGINS_INFOS);
         lanScanner.processScanResult(params, remotePlugins);
 
+        // Publier tout de suite les PC déjà connus pour que le front les affiche au chargement
+        G.VISIBLE_COMPUTERS.forEach((pc, idPC) => {
+            if (idPC && !G.webrtcManager.getData('computers', idPC)) {
+                G.database.dbComputersSaveData(idPC, pc);
+            }
+        });
+
 
         //----- HANDLE WebRTC ROUTES (for Node.js to Node.js compatibility) -----
         G.WEB_SERVER.post('/webrtc/offer', BodyParser.json(), function (req, res) {

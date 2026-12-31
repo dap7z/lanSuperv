@@ -355,16 +355,24 @@ class ServerWebRTCManager extends EventEmitter {
         }
     }
 
+    _mergeComputerData(id, data) {
+        const currentData = this.localData.computers.get(id);
+        if (currentData && data && typeof data === 'object') {
+            data = Object.assign({}, currentData, data);
+            // Un scan sans DNS renvoie hostname vide : conserver le nom déjà connu
+            if (!data.hostname && currentData.hostname) {
+                data.hostname = currentData.hostname;
+            }
+        }
+        return data;
+    }
+
     /**
      * Gère une mise à jour de données d'un peer
      */
     _handleUpdate(peerId, table, id, data) {
         if (table === 'computers') {
-            // Fusionner pour ne pas perdre hostname et autres champs lors d'une mise à jour partielle
-            const currentData = this.localData.computers.get(id);
-            if (currentData && data && typeof data === 'object') {
-                data = Object.assign({}, currentData, data);
-            }
+            data = this._mergeComputerData(id, data);
             this.localData.computers.set(id, data);
             
             // Émettre un événement pour que le reste de l'application soit notifié
@@ -510,11 +518,7 @@ class ServerWebRTCManager extends EventEmitter {
     saveData(table, id, data) {
         // Sauvegarder localement
         if (table === 'computers') {
-            // Fusionner les mises à jour partielles (reset ping/http/socket) pour conserver le hostname
-            const currentData = this.localData.computers.get(id);
-            if (currentData && data && typeof data === 'object') {
-                data = Object.assign({}, currentData, data);
-            }
+            data = this._mergeComputerData(id, data);
             this.localData.computers.set(id, data);
         } else if (table === 'messages') {
             this.localData.messages.set(id, data);

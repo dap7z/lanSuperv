@@ -24,9 +24,21 @@ npm run build:sea:linux-64
 
 #Connect via ssh to an arm64 machine (ex: RaspberryPi)
 ssh -p ** *******@10.10.1.211 
-cd ~/shared/apps/lanSupervGit 
+cd ~/shared/apps/lanSupervGit
+rm -R node_modules
+npm install
+# compilation on arm64 machine is required :
 npm run build:sea:linux-arm64
+# then you can compress and use ftp client to retrieve lanSuperv-1.X.X-linux-arm64.zip :
 zip -r lanSuperv-1.0.0-linux-arm64.zip dist-sea
-#then use ftp client to get lanSuperv-1.X.X-linux-arm64.zip
+```
+
+
+
+#Si l'on veux juste compiler la version windows :
+```bash
+cd T:\GITLAB\lanSuperv
+npm run build:electron:win
+cd T:\GITLAB\lanSuperv\dist-electron\
 ```
 

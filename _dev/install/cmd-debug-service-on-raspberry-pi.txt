@@ -1,0 +1,12 @@
+# Stoper le service :
+sudo systemctl stop lansuperv.service
+
+
+# Editer le service et le relancer :
+sudo nano /etc/systemd/system/lansuperv.service
+systemctl daemon-reload
+sudo systemctl start lansuperv.service
+
+
+# Et pour consulter les logs :
+journalctl -u lansuperv.service -f -xe

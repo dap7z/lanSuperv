@@ -360,7 +360,11 @@ class ServerWebRTCManager extends EventEmitter {
      */
     _handleUpdate(peerId, table, id, data) {
         if (table === 'computers') {
-            // Mettre à jour les données localement
+            // Fusionner pour ne pas perdre hostname et autres champs lors d'une mise à jour partielle
+            const currentData = this.localData.computers.get(id);
+            if (currentData && data && typeof data === 'object') {
+                data = Object.assign({}, currentData, data);
+            }
             this.localData.computers.set(id, data);
             
             // Émettre un événement pour que le reste de l'application soit notifié
@@ -506,6 +510,11 @@ class ServerWebRTCManager extends EventEmitter {
     saveData(table, id, data) {
         // Sauvegarder localement
         if (table === 'computers') {
+            // Fusionner les mises à jour partielles (reset ping/http/socket) pour conserver le hostname
+            const currentData = this.localData.computers.get(id);
+            if (currentData && data && typeof data === 'object') {
+                data = Object.assign({}, currentData, data);
+            }
             this.localData.computers.set(id, data);
         } else if (table === 'messages') {
             this.localData.messages.set(id, data);

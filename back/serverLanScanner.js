@@ -368,6 +368,11 @@ class ServerLanScanner extends EventEmitter {
     }
 
     processScanResult(params, remotePlugins){
+        // Le scan de cette machine renvoie souvent une MAC vide (absente de la table ARP)
+        if (!params.lanMAC && G.THIS_PC.lanInterface && params.lanIP === G.THIS_PC.lanInterface.ip_address) {
+            params.lanMAC = G.THIS_PC.lanInterface.mac_address;
+        }
+
         // Conserver le hostname déjà connu si le scan n'en renvoie pas (PC hors ligne / DNS muet)
         if (!params.hostname) {
             const idPCForLookup = F.getPcIdentifier({ lanMAC: params.lanMAC, lanIP: params.lanIP });

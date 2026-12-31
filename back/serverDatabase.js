@@ -73,15 +73,14 @@ class ServerDatabase {
 
     //--------------------------- START LOCAL DATABASE ----------------------------
     dbVisibleComputersLoad(){
-        Fs.readFile(G.VISIBLE_COMPUTERS_FILE, 'utf8', function (err, data) {
-            if (err) {
-                console.log("WARNING! cant read file: " + G.VISIBLE_COMPUTERS_FILE);
-                //console.log(err) //example: file doesnt exist after a fresh install
-            } else {
-                G.VISIBLE_COMPUTERS = F.jsonToStrMap(data);
-                //console.log(G.VISIBLE_COMPUTERS);
-            }
-        });
+        // Lecture synchrone : SELF est ajouté juste après, il doit écraser l'entrée éventuellement périmée du fichier
+        try {
+            const data = Fs.readFileSync(G.VISIBLE_COMPUTERS_FILE, 'utf8');
+            G.VISIBLE_COMPUTERS = F.jsonToStrMap(data);
+        } catch (err) {
+            console.log("WARNING! cant read file: " + G.VISIBLE_COMPUTERS_FILE);
+            //console.log(err) //example: file doesnt exist after a fresh install
+        }
     }
 
     dbVisibleComputersSave(){
